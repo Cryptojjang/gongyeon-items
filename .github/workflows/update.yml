@@ -1,0 +1,35 @@
+name: KOPIS 공연 갱신
+
+on:
+  schedule:
+    - cron: '30 20 * * *'  # 05:30 KST
+    - cron: '0 9 * * *'    # 18:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gongyeon-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: KOPIS 공연 수집
+        env:
+          KOPIS_KEY: ${{ secrets.KOPIS_KEY }}
+        run: node scripts/update.mjs
+      - name: 커밋
+        run: |
+          git config user.name "gongyeon-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "공연 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push
